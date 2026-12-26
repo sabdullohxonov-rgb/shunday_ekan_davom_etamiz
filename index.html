@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Hayot va Kasallik — 2.5D Animatsiya</title>
+  <title>Hayot va Kasallik — 3D Kinematografik Animatsiya</title>
   <style>
     * {
       margin: 0;
@@ -15,154 +15,243 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: #050811;
+      background: #03050a;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      color: #fff;
     }
 
-    /* 9:16 Reels / Shorts konteyneri */
+    /* 9:16 Reels / Shorts kinokonteyner */
     .stage {
       position: relative;
       width: 100vw;
       height: 100vh;
       max-width: 56.25vh;
       max-height: 177.78vw;
-      background: #0a1020;
+      background: #040711;
       overflow: hidden;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.95);
     }
 
-    canvas {
+    #webgl-container {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
-      display: block;
     }
 
-    /* Subtitr bloki */
-    .subtitle-wrap {
+    /* Kinematografik vinyetka va pastki qoraytirish (subtitr tiniq ko‘rinishi uchun) */
+    .cinema-vignette {
       position: absolute;
-      left: 6%;
-      right: 6%;
-      bottom: 10%;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(0,0,0,0) 45%, rgba(2,4,10,0.68) 100%),
+        linear-gradient(to top, rgba(3,5,12,0.88) 0%, rgba(3,5,12,0.35) 24%, rgba(3,5,12,0) 45%);
+    }
+
+    /* Kirish va yakuniy titr */
+    .title-card {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+      transform: scale(0.96);
+      transition: opacity 1.4s ease, transform 1.8s ease;
+    }
+
+    .title-card.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .title-kicker {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: rgba(165, 215, 255, 0.8);
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .title-heading {
+      font-size: clamp(24px, 6.5vw, 34px);
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      line-height: 1.25;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Toza kino subtitrlari */
+    .subtitle-layer {
+      position: absolute;
+      left: 7%;
+      right: 7%;
+      bottom: 8.5%;
       text-align: center;
       pointer-events: none;
       z-index: 5;
-      transition: opacity 0.6s ease, transform 0.6s ease;
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(10px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
     }
 
-    .subtitle-wrap.visible {
+    .subtitle-layer.visible {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .speaker-tag {
+    .speaker-pill {
       display: inline-block;
-      font-size: 11px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 2px;
+      letter-spacing: 2.6px;
       text-transform: uppercase;
-      padding: 4px 12px;
+      margin-bottom: 8px;
+      padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 10px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      transition: color 0.4s ease, border-color 0.4s ease;
     }
 
     .speaker-boy {
-      color: #bfe6ff;
-      background: rgba(56, 152, 255, 0.22);
-      border: 1px solid rgba(120, 195, 255, 0.35);
+      color: #9dd6ff;
+      border: 1px solid rgba(120, 200, 255, 0.4);
+      background: rgba(20, 60, 110, 0.35);
     }
 
     .speaker-illness {
-      color: #ffd0d8;
-      background: rgba(210, 60, 95, 0.22);
-      border: 1px solid rgba(255, 110, 145, 0.35);
+      color: #ff9eb0;
+      border: 1px solid rgba(255, 110, 140, 0.4);
+      background: rgba(110, 20, 45, 0.35);
     }
 
-    .sub-uz {
-      font-size: clamp(16px, 4.3vw, 22px);
-      line-height: 1.45;
-      font-weight: 600;
-      color: #ffffff;
-      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9), 0 0 24px rgba(0, 0, 0, 0.7);
-      background: rgba(6, 11, 24, 0.48);
-      padding: 12px 16px;
-      border-radius: 14px;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+    .sub-text {
+      font-size: clamp(16px, 4.3vw, 21px);
+      line-height: 1.48;
+      font-weight: 500;
+      color: #f8fbff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 24px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.15px;
+    }
+
+    /* Juda nozik progress chizig‘i */
+    .progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, #4ea8ff, #ffd27d);
+      z-index: 6;
+      opacity: 0.7;
+      transition: width 0.2s linear;
     }
 
     /* Boshlash ekrani */
-    .overlay {
+    .start-overlay {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 50% 40%, rgba(18, 32, 62, 0.88), rgba(6, 10, 22, 0.96));
+      z-index: 20;
+      background: radial-gradient(circle at 50% 35%, rgba(15, 28, 56, 0.92), rgba(4, 7, 16, 0.98));
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 28px;
-      z-index: 10;
-      transition: opacity 0.7s ease;
+      transition: opacity 0.8s ease;
     }
 
-    .overlay.hidden {
+    .start-overlay.hidden {
       opacity: 0;
       pointer-events: none;
     }
 
-    .title-main {
-      color: #ffffff;
-      font-size: 24px;
+    .badge {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #7cc4ff;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+
+    .start-title {
+      font-size: 26px;
       font-weight: 700;
       margin-bottom: 10px;
-      letter-spacing: 0.4px;
     }
 
-    .title-sub {
-      color: #a9bedb;
-      font-size: 14px;
-      line-height: 1.5;
+    .start-desc {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #a9bdd8;
+      max-width: 300px;
+      margin-bottom: 26px;
+    }
+
+    .btn-primary {
+      width: 100%;
       max-width: 280px;
-      margin-bottom: 28px;
-    }
-
-    .start-btn {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
       color: #fff;
       border: none;
-      padding: 14px 36px;
-      font-size: 16px;
-      font-weight: 600;
+      padding: 15px 22px;
       border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.45);
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.45);
+      margin-bottom: 12px;
+      transition: transform 0.2s ease;
     }
 
-    .start-btn:active {
-      transform: scale(0.96);
+    .btn-primary:active { transform: scale(0.97); }
+
+    .btn-secondary {
+      width: 100%;
+      max-width: 280px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #dce9fa;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 13px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
-    /* Yakuniy qayta boshlash tugmasi */
+    .status-msg {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #ffb4c2;
+      min-height: 18px;
+      max-width: 280px;
+    }
+
     .replay-btn {
       position: absolute;
-      bottom: 4%;
+      bottom: 4.5%;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 12;
+      z-index: 15;
       background: rgba(255, 255, 255, 0.14);
       color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 10px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 10px 26px;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 600;
@@ -177,589 +266,660 @@
       opacity: 1;
       pointer-events: auto;
     }
+
+    /* Yashirin media elementi (faqat asl ovozni sifatli ijro etish uchun) */
+    #sourceMedia {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+      left: -9999px;
+    }
+
+    #fileInput { display: none; }
   </style>
 </head>
 <body>
-  <div class="stage" id="stage">
-    <canvas id="scene"></canvas>
+  <div class="stage">
+    <div id="webgl-container"></div>
+    <div class="cinema-vignette"></div>
 
-    <div class="subtitle-wrap" id="subtitleWrap">
-      <div class="speaker-tag" id="speakerTag"></div>
-      <div class="sub-uz" id="subUz"></div>
+    <div class="title-card" id="titleCard">
+      <div class="title-kicker" id="titleKicker">22 YOSH • REAL HIKOYA</div>
+      <div class="title-heading" id="titleHeading">O‘zing uchun kurash</div>
     </div>
 
-    <div class="overlay" id="overlay">
-      <div class="title-main">O‘zing uchun kurash</div>
-      <div class="title-sub">22 yoshli yigit va kasallik o‘rtasidagi suhbat.<br>Ruscha ovoz • O‘zbekcha subtitr</div>
-      <button class="start-btn" id="startBtn">Boshlash</button>
+    <div class="subtitle-layer" id="subtitleLayer">
+      <div class="speaker-pill" id="speakerPill"></div>
+      <div class="sub-text" id="subText"></div>
+    </div>
+
+    <div class="progress-bar" id="progressBar"></div>
+
+    <div class="start-overlay" id="startOverlay">
+      <div class="badge">3D KINEMATOGRAFIK ANIMATSIYA</div>
+      <div class="start-title">Hayot va Kasallik</div>
+      <div class="start-desc">
+        Asl videodagi ruscha ovoz bilan soniyamas-soniya sinxronlangan 3D sahnalar va o‘zbekcha subtitrlar.
+      </div>
+
+      <button class="btn-primary" id="pickVideoBtn">Videodan ovozni tanlash</button>
+      <button class="btn-secondary" id="playRepoBtn">GitHub’dagi video.mp4 bilan boshlash</button>
+      <div class="status-msg" id="statusMsg"></div>
     </div>
 
     <button class="replay-btn" id="replayBtn">Qayta ko‘rish</button>
+
+    <input type="file" id="fileInput" accept="video/*,audio/*" />
+    <video id="sourceMedia" playsinline webkit-playsinline preload="auto"></video>
   </div>
 
+  <!-- Three.js 3D WebGL kutubxonasi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const canvas = document.getElementById("scene");
-    const ctx = canvas.getContext("2d");
-    const overlay = document.getElementById("overlay");
-    const startBtn = document.getElementById("startBtn");
-    const replayBtn = document.getElementById("replayBtn");
-    const subtitleWrap = document.getElementById("subtitleWrap");
-    const speakerTag = document.getElementById("speakerTag");
-    const subUz = document.getElementById("subUz");
-
-    let W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-    function resize() {
-      const rect = canvas.parentElement.getBoundingClientRect();
-      W = rect.width;
-      H = rect.height;
-      canvas.width = W * DPR;
-      canvas.height = H * DPR;
-      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    }
-    window.addEventListener("resize", resize);
-    resize();
-
-    // Ssenariy (22 yoshli yigit nomidan)
-    const script = [
+    // =========================================================
+    // 1. ASL VIDEODAGI ANIQ VAQTLARGA SINXRON SUBTITRLAR (0:00 - 2:26)
+    // =========================================================
+    const TIMELINE = [
       {
-        speaker: "boy",
-        label: "YIGIT (22 YOSH)",
-        scene: 0,
-        ru: "Это просто ошибка в коде... ошибка, которая решила превратить мою жизнь в поле боя.",
-        uz: "Bu koddagi oddiy bir xatolik... mening hayotimni jang maydoniga aylantirishga qaror qilgan xato.",
-        duration: 6200
+        start: 14.8, end: 27.2, scene: 1, speaker: "boy", label: "YIGIT (22 YOSH)",
+        uz: "Bu shunchaki xatolik... Mening hayotimni jang maydoniga aylantirishga qaror qilgan koddagi oddiy bir nosozlik."
       },
       {
-        speaker: "illness",
-        label: "KASALLIK",
-        scene: 0,
-        ru: "Для тебя — ошибка, для меня — работа. Я пришла изменить правила игры и остановить жизнь, которая забыла, как останавливаться.",
-        uz: "Sen uchun xatolik, men uchun esa ish. Men o‘yin qoidalarini o‘zgartirish va to‘xtashni unutgan hayotni to‘xtatish uchun keldim.",
-        duration: 8200
+        start: 27.3, end: 43.2, scene: 1, speaker: "illness", label: "KASALLIK",
+        uz: "Sen uchun xatolik, men uchun esa ish. Men o‘yin qoidalarini o‘zgartirish va to‘xtashni unutib qo‘ygan bu hayotni to‘xtatish uchun keldim."
       },
       {
-        speaker: "boy",
-        label: "YIGIT (22 YOSH)",
-        scene: 0,
-        ru: "Мне всего двадцать два... а ты забрала моё время. Теперь каждый день делится на до и после капельницы. Моё тело больше не принадлежит мне.",
-        uz: "Men endigina 22 yoshdaman... sen esa vaqtimni tortib olding. Endi har kunim tomchidan oldin va keyinga bo‘linadi. Tanam endi menga tegishli emas.",
-        duration: 9200
+        start: 43.3, end: 55.6, scene: 1, speaker: "boy", label: "YIGIT (22 YOSH)",
+        uz: "Sen mendan vaqtimni tortib olding. Endi har kunim tomchidan oldin va keyinga bo‘linadi. Tanam endi menga emas — senga va tugamaydigan tahlillaringga tegishli."
       },
       {
-        speaker: "illness",
-        label: "KASALLIK",
-        scene: 1,
-        ru: "Я научила тебя ценить то, чего ты раньше не замечал. Ведь ты никогда не благодарил за возможность просто дышать без одышки, правда? Я — зеркало твоих слабостей.",
-        uz: "Men senga ilgari sezmagan narsalaringni qadrlashni o‘rgatdim. Axir ilgari bemalol nafas ola olganing uchun shukr qilmasding, to‘g‘rimi? Men sening zaifliklaring ko‘zgusiman.",
-        duration: 10200
+        start: 55.7, end: 66.2, scene: 2, speaker: "illness", label: "KASALLIK",
+        uz: "Men senga ilgari e’tibor bermagan narsalaringni qadrlashni o‘rgatdim. Axir ilgari hansiramasdan bemalol nafas olganing uchun shukr qilmasding, to‘g‘rimi?"
       },
       {
-        speaker: "boy",
-        label: "YIGIT (22 YOSH)",
-        scene: 1,
-        ru: "Это жестокая школа... Можно было выбрать учителя помягче.",
-        uz: "Bu juda shafqatsiz maktab... Yumshoqroq ustoz tanlasa ham bo‘lardi.",
-        duration: 4800
+        start: 66.3, end: 74.2, scene: 2, speaker: "illness", label: "KASALLIK",
+        uz: "Men zaifliklaring ko‘zgusiman. Jahling chiqyapti, chunki barcha niqoblaringdan xoli, haqiqiy o‘zing bilan yuzma-yuz qolishdan qo‘rqyapsan."
       },
       {
-        speaker: "illness",
-        label: "KASALLIK",
-        scene: 1,
-        ru: "Жестокость — это лишь твой взгляд. Я пришла показать, что действительно важно. Ты боишься проиграть, но посмотри на себя — ты никогда не был настолько живым.",
-        uz: "Shafqatsizlik — bu faqat sening qarashing. Men aslida nima muhimligini ko‘rsatish uchun keldim. Yutqazyapman deb qo‘rqyapsan, lekin qara — sen hech qachon bunchalik tirik bo‘lmagansan.",
-        duration: 10400
+        start: 74.3, end: 81.8, scene: 2, speaker: "boy", label: "YIGIT (22 YOSH)",
+        uz: "Bu shafqatsiz maktab. Yumshoqroq ustoz tanlasa ham bo‘lardi."
       },
       {
-        speaker: "boy",
-        label: "YIGIT (22 YOSH)",
-        scene: 2,
-        ru: "Я устал бороться...",
-        uz: "Men kurashishdan charchadim...",
-        duration: 3400
+        start: 81.9, end: 94.5, scene: 2, speaker: "illness", label: "KASALLIK",
+        uz: "Shafqatsizlik — bu faqat sening qarashing. Men aslida nima muhimligini ko‘rsatish uchun keldim. Sen o‘zingda har qanday niqobdan kuchliroq narsani quryapsan."
       },
       {
-        speaker: "illness",
-        label: "KASALLIK",
-        scene: 2,
-        ru: "Не борись со мной — борись за себя. Океан не сражается с камнями. Будь водой, а не скалой, ждущей, пока её разобьют.",
-        uz: "Men bilan kurashma — o‘zing uchun kurash. Okean toshlar bilan urushmaydi. Suvdek bo‘l, sindirilishini kutib turgan qoya emas.",
-        duration: 8600
+        start: 94.6, end: 103.5, scene: 2, speaker: "illness", label: "KASALLIK",
+        uz: "Yutqazyapman deb qo‘rqyapsan... Lekin o‘zingga qara — sen hech qachon bunchalik tirik bo‘lmagansan."
       },
       {
-        speaker: "boy",
-        label: "YIGIT (22 YOSH)",
-        scene: 3,
-        ru: "Ты уйдёшь?",
-        uz: "Sen ketasanmi?",
-        duration: 2800
+        start: 103.6, end: 110.2, scene: 3, speaker: "boy", label: "YIGIT (22 YOSH)",
+        uz: "Men kurashishdan charchadim..."
       },
       {
-        speaker: "illness",
-        label: "KASALLIK",
-        scene: 3,
-        ru: "Я уйду, когда этот урок станет тебе не нужен. Но помни: ты больше никогда не будешь прежним. Ты станешь человеком, который ценит каждый удар своего сердца.",
-        uz: "Bu darsga muhtoj bo‘lmay qolganingda ketaman. Lekin yodingda tut: sen endi avvalgidek bo‘lmaysan. Yuragingning har bir urishini qadrlaydigan insonga aylanasan.",
-        duration: 10500
+        start: 110.3, end: 118.2, scene: 3, speaker: "illness", label: "KASALLIK",
+        uz: "Men bilan kurashma — o‘zing uchun kurash. Men shunchaki yo‘lingdagi bir to‘siqman. Okean toshlar bilan urushmaydi."
+      },
+      {
+        start: 118.3, end: 125.6, scene: 3, speaker: "illness", label: "KASALLIK",
+        uz: "U toshlarni aylanib o‘tadi. Sindirilishini kutib turgan qoya emas — suvdek bo‘l."
+      },
+      {
+        start: 125.7, end: 128.4, scene: 4, speaker: "boy", label: "YIGIT (22 YOSH)",
+        uz: "Sen ketasanmi?"
+      },
+      {
+        start: 128.5, end: 136.0, scene: 4, speaker: "illness", label: "KASALLIK",
+        uz: "Sen bu darsga muhtoj bo‘lmay qolganingda ketaman. Lekin yodingda tut: sen endi hech qachon avvalgidek bo‘lmaysan."
+      },
+      {
+        start: 136.1, end: 146.5, scene: 4, speaker: "illness", label: "KASALLIK",
+        uz: "Sen yuragingning har bir urishini qadrlaydigan insonga aylanasan."
       }
     ];
 
-    // 3D chuqurlik zarrachalari
-    const particles = Array.from({ length: 65 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      z: Math.random() * 0.8 + 0.2,
-      vx: (Math.random() - 0.5) * 0.0003,
-      vy: -Math.random() * 0.0005 - 0.00015,
-      size: Math.random() * 2.4 + 0.8,
-      alpha: Math.random() * 0.6 + 0.2
-    }));
+    // =========================================================
+    // 2. THREE.JS 3D SAHNA SOZLAMALARI
+    // =========================================================
+    const container = document.getElementById("webgl-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050914, 0.032);
 
-    let isPlaying = false;
-    let currentLine = 0;
-    let targetScene = 0;
-    let sceneBlend = 0;
-    let activeSpeaker = "boy";
-    let shadowFade = 1;
-    let time = 0;
-    let lineTimer = null;
-    let ruVoices = [];
+    const camera = new THREE.PerspectiveCamera(52, 9 / 16, 0.1, 200);
+    camera.position.set(0, 1.5, 16);
 
-    function loadVoices() {
-      if (!("speechSynthesis" in window)) return;
-      const all = window.speechSynthesis.getVoices();
-      ruVoices = all.filter(v => v.lang && v.lang.toLowerCase().startsWith("ru"));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x050914, 1);
+    container.appendChild(renderer.domElement);
+
+    function handleResize() {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
     }
-    loadVoices();
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    // Yumshoq dumaloq nur teksturasi (zarrachalar professional porlashi uchun)
+    function createGlowTexture() {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.28, "rgba(255,255,255,0.75)");
+      grad.addColorStop(0.65, "rgba(255,255,255,0.16)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      const tex = new THREE.CanvasTexture(c);
+      return tex;
     }
+    const glowTex = createGlowTexture();
 
-    function speakRussian(text, speaker, fallbackMs, onDone) {
-      let finished = false;
-      const complete = () => {
-        if (finished) return;
-        finished = true;
-        clearTimeout(lineTimer);
-        onDone();
-      };
+    // Dinamik 3D yorug‘lik
+    const ambientLight = new THREE.AmbientLight(0x304878, 1.2);
+    scene.add(ambientLight);
+    const keyLight = new THREE.PointLight(0x5bb8ff, 3, 60);
+    keyLight.position.set(6, 10, 10);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0xff3366, 2.5, 50);
+    rimLight.position.set(-8, -4, 6);
+    scene.add(rimLight);
 
-      // Zaxira taymer (ovoz ishlamasa yoki kechiksa)
-      lineTimer = setTimeout(complete, fallbackMs + 1600);
-
-      if (!("speechSynthesis" in window)) return;
-
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "ru-RU";
-
-        if (ruVoices.length > 0) {
-          utter.voice = speaker === "boy" ? ruVoices[0] : (ruVoices[1] || ruVoices[0]);
-        }
-
-        if (speaker === "boy") {
-          utter.rate = 0.94;
-          utter.pitch = 0.95;
-        } else {
-          utter.rate = 0.88;
-          utter.pitch = 0.78;
-        }
-
-        utter.onend = () => {
-          clearTimeout(lineTimer);
-          lineTimer = setTimeout(complete, 650);
-        };
-        utter.onerror = () => {
-          // Xatolik bo‘lsa zaxira taymer davom ettiradi
-        };
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {
-        // Zaxira taymer ishlaydi
-      }
+    // ---------------------------------------------------------
+    // YULDUZLI CHUQURLIK (Barcha sahnalarda)
+    // ---------------------------------------------------------
+    const starCount = 900;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 65;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 65;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 65 - 10;
     }
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xaad4ff, size: 0.22, map: glowTex, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
 
-    function showLine(index) {
-      if (index >= script.length) {
-        isPlaying = false;
-        subtitleWrap.classList.remove("visible");
-        replayBtn.classList.add("show");
-        return;
-      }
+    // ---------------------------------------------------------
+    // SAHNA 1: 3D DNK SPIRALI + "KODDAGI XATOLIK" + TOMCHILAR
+    // ---------------------------------------------------------
+    const dnaGroup = new THREE.Group();
+    const dnaCount = 1800;
+    const dnaGeo = new THREE.BufferGeometry();
+    const dnaPos = new Float32Array(dnaCount * 3);
+    const dnaColors = new Float32Array(dnaCount * 3);
+    const dnaBase = new Float32Array(dnaCount * 3);
+    const dnaIsGlitch = new Float32Array(dnaCount);
 
-      const item = script[index];
-      currentLine = index;
-      targetScene = item.scene;
-      activeSpeaker = item.speaker;
+    const cCyan = new THREE.Color(0x38bdf8);
+    const cBlue = new THREE.Color(0x1d4ed8);
+    const cRed = new THREE.Color(0xff2a5f);
 
-      subtitleWrap.classList.remove("visible");
-      setTimeout(() => {
-        speakerTag.textContent = item.label;
-        speakerTag.className = "speaker-tag " + (item.speaker === "boy" ? "speaker-boy" : "speaker-illness");
-        subUz.textContent = item.uz;
-        subtitleWrap.classList.add("visible");
-      }, 220);
+    for (let i = 0; i < dnaCount; i++) {
+      const t = (i / dnaCount) * Math.PI * 10 - Math.PI * 5;
+      const strand = i % 2 === 0 ? 0 : Math.PI;
+      const isBridge = i % 7 === 0;
+      const r = isBridge ? (Math.random() * 2 - 1) * 2.4 : 2.5 + (Math.random() - 0.5) * 0.25;
+      const x = Math.cos(t + strand) * r;
+      const y = t * 1.15;
+      const z = Math.sin(t + strand) * r;
 
-      speakRussian(item.ru, item.speaker, item.duration, () => {
-        if (isPlaying) showLine(index + 1);
+      dnaPos[i * 3] = dnaBase[i * 3] = x;
+      dnaPos[i * 3 + 1] = dnaBase[i * 3 + 1] = y;
+      dnaPos[i * 3 + 2] = dnaBase[i * 3 + 2] = z;
+
+      const glitchZone = Math.abs(y) < 3.6 && Math.random() < 0.42;
+      dnaIsGlitch[i] = glitchZone ? 1 : 0;
+
+      const col = glitchZone ? cRed : (i % 2 === 0 ? cCyan : cBlue);
+      dnaColors[i * 3] = col.r;
+      dnaColors[i * 3 + 1] = col.g;
+      dnaColors[i * 3 + 2] = col.b;
+    }
+    dnaGeo.setAttribute("position", new THREE.BufferAttribute(dnaPos, 3));
+    dnaGeo.setAttribute("color", new THREE.BufferAttribute(dnaColors, 3));
+
+    const dnaMat = new THREE.PointsMaterial({
+      size: 0.28, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const dnaPoints = new THREE.Points(dnaGeo, dnaMat);
+    dnaGroup.add(dnaPoints);
+
+    // Tomchi (kapelnitsa) nurlari
+    const dropCount = 120;
+    const dropGeo = new THREE.BufferGeometry();
+    const dropPos = new Float32Array(dropCount * 3);
+    for (let i = 0; i < dropCount; i++) {
+      dropPos[i * 3] = (Math.random() - 0.5) * 14;
+      dropPos[i * 3 + 1] = (Math.random() - 0.5) * 22;
+      dropPos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+    }
+    dropGeo.setAttribute("position", new THREE.BufferAttribute(dropPos, 3));
+    const dropMat = new THREE.PointsMaterial({
+      color: 0x7dd3fc, size: 0.22, map: glowTex, transparent: true, opacity: 0.65,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const drops = new THREE.Points(dropGeo, dropMat);
+    dnaGroup.add(drops);
+    scene.add(dnaGroup);
+
+    // ---------------------------------------------------------
+    // SAHNA 2: NAFAS HALQALARI + YORUG‘LIK RUHI VS QIZIL GIRDOB
+    // ---------------------------------------------------------
+    const mirrorGroup = new THREE.Group();
+
+    // 3D nafas olish halqalari
+    const rings = [];
+    for (let i = 0; i < 6; i++) {
+      const rGeo = new THREE.RingGeometry(1.5 + i * 0.9, 1.54 + i * 0.9, 72);
+      const rMat = new THREE.MeshBasicMaterial({
+        color: 0x60c5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.25,
+        blending: THREE.AdditiveBlending
       });
+      const rMesh = new THREE.Mesh(rGeo, rMat);
+      rMesh.position.z = -3 - i * 0.5;
+      mirrorGroup.add(rMesh);
+      rings.push(rMesh);
     }
 
-    function startShow() {
-      overlay.classList.add("hidden");
-      replayBtn.classList.remove("show");
-      isPlaying = true;
-      currentLine = 0;
-      targetScene = 0;
-      sceneBlend = 0;
-      shadowFade = 1;
-      showLine(0);
+    // Inson energiyasi (yorqin ko‘k-kumush 3D sfera-yadro)
+    const soulCount = 1600;
+    const soulGeo = new THREE.BufferGeometry();
+    const soulPos = new Float32Array(soulCount * 3);
+    for (let i = 0; i < soulCount; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / soulCount);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const rad = 1.85 + Math.sin(phi * 5) * 0.15;
+      soulPos[i * 3] = rad * Math.sin(phi) * Math.cos(theta) - 2.1;
+      soulPos[i * 3 + 1] = rad * Math.cos(phi) + 0.6;
+      soulPos[i * 3 + 2] = rad * Math.sin(phi) * Math.sin(theta);
+    }
+    soulGeo.setAttribute("position", new THREE.BufferAttribute(soulPos, 3));
+    const soulMat = new THREE.PointsMaterial({
+      color: 0x7dd3fc, size: 0.24, map: glowTex, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const soulOrb = new THREE.Points(soulGeo, soulMat);
+    mirrorGroup.add(soulOrb);
+
+    // Kasallik girdobi (qizil-binafsha 3D tornado/vortex)
+    const vortexCount = 1600;
+    const vortexGeo = new THREE.BufferGeometry();
+    const vortexPos = new Float32Array(vortexCount * 3);
+    for (let i = 0; i < vortexCount; i++) {
+      const angle = (i / vortexCount) * Math.PI * 24;
+      const h = (i / vortexCount) * 7.5 - 3.5;
+      const rad = 0.6 + Math.abs(h) * 0.45 + Math.random() * 0.35;
+      vortexPos[i * 3] = Math.cos(angle) * rad + 2.3;
+      vortexPos[i * 3 + 1] = h + 0.4;
+      vortexPos[i * 3 + 2] = Math.sin(angle) * rad - 0.5;
+    }
+    vortexGeo.setAttribute("position", new THREE.BufferAttribute(vortexPos, 3));
+    const vortexMat = new THREE.PointsMaterial({
+      color: 0xff2e63, size: 0.27, map: glowTex, transparent: true, opacity: 0.9,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const vortexPoints = new THREE.Points(vortexGeo, vortexMat);
+    mirrorGroup.add(vortexPoints);
+
+    // Pastki ko‘zgu to‘ri
+    const gridHelper = new THREE.GridHelper(34, 34, 0x3b82f6, 0x10203a);
+    gridHelper.position.y = -3.8;
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.35;
+    mirrorGroup.add(gridHelper);
+
+    mirrorGroup.visible = false;
+    scene.add(mirrorGroup);
+
+    // ---------------------------------------------------------
+    // SAHNA 3: 3D OKEAN TO‘LQINLARI + SUV SHARCHASI
+    // ---------------------------------------------------------
+    const oceanGroup = new THREE.Group();
+    const oceanGeo = new THREE.PlaneGeometry(36, 36, 68, 68);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanOrigY = new Float32Array(oceanGeo.attributes.position.count);
+    for (let i = 0; i < oceanOrigY.length; i++) {
+      oceanOrigY[i] = oceanGeo.attributes.position.getY(i);
     }
 
-    startBtn.addEventListener("click", startShow);
-    replayBtn.addEventListener("click", startShow);
+    const oceanMat = new THREE.MeshStandardMaterial({
+      color: 0x0b4f8c,
+      emissive: 0x042342,
+      roughness: 0.25,
+      metalness: 0.75,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.72
+    });
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.y = -2.4;
+    oceanGroup.add(oceanMesh);
 
-    // Ranglarni silliq aralashtirish
-    function lerp(a, b, t) {
-      return a + (b - a) * t;
+    // Suv ustidagi tinch nurli sharcha ("Suvdek bo‘l")
+    const waterOrbGeo = new THREE.IcosahedronGeometry(1.5, 4);
+    const waterOrbMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      emissive: 0x1d70b8,
+      emissiveIntensity: 0.7,
+      roughness: 0.1,
+      metalness: 0.9,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.85
+    });
+    const waterOrb = new THREE.Mesh(waterOrbGeo, waterOrbMat);
+    waterOrb.position.set(0, 1.4, 0);
+    oceanGroup.add(waterOrb);
+
+    oceanGroup.visible = false;
+    scene.add(oceanGroup);
+
+    // ---------------------------------------------------------
+    // SAHNA 4: 3D URIB TURUVCHI OLTIN YURAK + TONG NURI
+    // ---------------------------------------------------------
+    const heartGroup = new THREE.Group();
+    const heartCount = 3200;
+    const heartGeo = new THREE.BufferGeometry();
+    const heartPos = new Float32Array(heartCount * 3);
+    const heartCol = new Float32Array(heartCount * 3);
+    const cGold = new THREE.Color(0xffcf6e);
+    const cWarm = new THREE.Color(0xff7b54);
+
+    for (let i = 0; i < heartCount; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const u = (Math.random() - 0.5) * 2;
+      const thickness = Math.sqrt(1 - u * u);
+      const scale = 0.21 * (0.88 + Math.random() * 0.18);
+
+      const x = 16 * Math.pow(Math.sin(t), 3) * scale;
+      const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * scale + 0.8;
+      const z = u * 2.1 * thickness * (0.5 + 0.5 * Math.abs(Math.sin(t)));
+
+      heartPos[i * 3] = x;
+      heartPos[i * 3 + 1] = y;
+      heartPos[i * 3 + 2] = z;
+
+      const mix = cGold.clone().lerp(cWarm, Math.random());
+      heartCol[i * 3] = mix.r;
+      heartCol[i * 3 + 1] = mix.g;
+      heartCol[i * 3 + 2] = mix.b;
+    }
+    heartGeo.setAttribute("position", new THREE.BufferAttribute(heartPos, 3));
+    heartGeo.setAttribute("color", new THREE.BufferAttribute(heartCol, 3));
+
+    const heartMat = new THREE.PointsMaterial({
+      size: 0.28, map: glowTex, vertexColors: true, transparent: true, opacity: 0.95,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const heartPoints = new THREE.Points(heartGeo, heartMat);
+    heartGroup.add(heartPoints);
+
+    // Yurakdan tarqaluvchi oltin to‘lqinlar
+    const pulseRings = [];
+    for (let i = 0; i < 3; i++) {
+      const prGeo = new THREE.RingGeometry(2.6, 2.66, 64);
+      const prMat = new THREE.MeshBasicMaterial({
+        color: 0xffd27d, side: THREE.DoubleSide, transparent: true, opacity: 0.4,
+        blending: THREE.AdditiveBlending
+      });
+      const pr = new THREE.Mesh(prGeo, prMat);
+      pr.position.y = 0.8;
+      heartGroup.add(pr);
+      pulseRings.push(pr);
     }
 
-    // 22 yoshli yigitning anatomik to‘g‘ri silueti
-    function drawYoungMan(cx, baseY, scale, breathing, standingProgress) {
-      ctx.save();
-      ctx.translate(cx, baseY);
-      ctx.scale(scale, scale);
+    heartGroup.visible = false;
+    scene.add(heartGroup);
 
-      // Yumshoq orqa nur (rim light)
-      const glow = ctx.createRadialGradient(0, -110, 10, 0, -110, 145);
-      const isWarm = sceneBlend > 2.2;
-      glow.addColorStop(0, isWarm ? "rgba(255, 200, 115, 0.32)" : "rgba(110, 195, 255, 0.28)");
-      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(0, -110, 145, 0, Math.PI * 2);
-      ctx.fill();
+    // =========================================================
+    // 3. MEDIA VA UI BOSHQARUVI (ASL VIDEO OVOZI BILAN SINXRON)
+    // =========================================================
+    const media = document.getElementById("sourceMedia");
+    const fileInput = document.getElementById("fileInput");
+    const startOverlay = document.getElementById("startOverlay");
+    const pickVideoBtn = document.getElementById("pickVideoBtn");
+    const playRepoBtn = document.getElementById("playRepoBtn");
+    const statusMsg = document.getElementById("statusMsg");
+    const replayBtn = document.getElementById("replayBtn");
+    const subtitleLayer = document.getElementById("subtitleLayer");
+    const speakerPill = document.getElementById("speakerPill");
+    const subText = document.getElementById("subText");
+    const titleCard = document.getElementById("titleCard");
+    const titleKicker = document.getElementById("titleKicker");
+    const titleHeading = document.getElementById("titleHeading");
+    const progressBar = document.getElementById("progressBar");
 
-      // Tana rangi (chuqur siluet, qora emas)
-      ctx.fillStyle = "#101b30";
-      ctx.strokeStyle = isWarm ? "rgba(255, 215, 145, 0.55)" : "rgba(135, 205, 255, 0.45)";
-      ctx.lineWidth = 1.6;
+    let activeIndex = -1;
+    let currentScene = 0;
+    let isRunning = false;
 
-      const lift = standingProgress * 22; // Tiklanish harakati
-      const b = breathing * 2.2;
-
-      // Oyoqlar (proporsional, tabiiy tik turish)
-      ctx.beginPath();
-      ctx.moveTo(-16, -85 - lift);
-      ctx.lineTo(-20, 0);
-      ctx.lineTo(-6, 0);
-      ctx.lineTo(-2, -78 - lift);
-      ctx.lineTo(2, -78 - lift);
-      ctx.lineTo(6, 0);
-      ctx.lineTo(20, 0);
-      ctx.lineTo(16, -85 - lift);
-      ctx.closePath();
-      ctx.fill();
-
-      // Ko‘krak va yelkalar (22 yoshli yigit proporsiyasi)
-      ctx.beginPath();
-      ctx.moveTo(-24, -152 - lift - b);
-      ctx.quadraticCurveTo(0, -162 - lift - b, 24, -152 - lift - b);
-      ctx.lineTo(18, -82 - lift);
-      ctx.lineTo(-18, -82 - lift);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Qo‘llar (tabiiy pastga tushgan, tirsaklari silliq)
-      ctx.beginPath();
-      ctx.moveTo(-24, -150 - lift - b);
-      ctx.quadraticCurveTo(-32, -118 - lift, -24, -84 - lift);
-      ctx.lineTo(-16, -84 - lift);
-      ctx.quadraticCurveTo(-20, -118 - lift, -16, -145 - lift - b);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(24, -150 - lift - b);
-      ctx.quadraticCurveTo(32, -118 - lift, 24, -84 - lift);
-      ctx.lineTo(16, -84 - lift);
-      ctx.quadraticCurveTo(20, -118 - lift, 16, -145 - lift - b);
-      ctx.closePath();
-      ctx.fill();
-
-      // Bo‘yin
-      ctx.fillRect(-6, -166 - lift - b, 12, 16);
-
-      // Bosh (tabiiy oval va soch shakli)
-      ctx.beginPath();
-      ctx.ellipse(0, -184 - lift - b, 15, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Yurak sohasida yumshoq pulsatsiya (sahna 3 da kuchayadi)
-      if (sceneBlend > 2.1) {
-        const pulse = (Math.sin(time * 4.5) + 1) * 0.5;
-        const hGlow = ctx.createRadialGradient(-5, -130 - lift, 2, -5, -130 - lift, 26 + pulse * 14);
-        hGlow.addColorStop(0, `rgba(255, 190, 100, ${0.75 * (sceneBlend - 2) / 1})`);
-        hGlow.addColorStop(1, "rgba(255, 190, 100, 0)");
-        ctx.fillStyle = hGlow;
-        ctx.beginPath();
-        ctx.arc(-5, -130 - lift, 40, 0, Math.PI * 2);
-        ctx.fill();
+    function startPlayback() {
+      statusMsg.textContent = "";
+      media.currentTime = 0;
+      const playPromise = media.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          isRunning = true;
+          startOverlay.classList.add("hidden");
+          replayBtn.classList.remove("show");
+        }).catch(() => {
+          statusMsg.textContent = "Ovoz fayli topilmadi. Yuqoridagi tugma orqali videoni tanlang.";
+        });
       }
-
-      ctx.restore();
     }
 
-    // «Kasallik» — tumanli, efirsimon soya obrazi
-    function drawIllnessFigure(cx, baseY, scale, alpha) {
-      if (alpha <= 0.02) return;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(cx, baseY);
-      ctx.scale(scale, scale);
+    pickVideoBtn.addEventListener("click", () => {
+      fileInput.click();
+    });
 
-      const sway = Math.sin(time * 1.4) * 6;
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      media.src = url;
+      media.load();
+      startPlayback();
+    });
 
-      // Qizg‘ish-binafsha aura
-      const aura = ctx.createRadialGradient(sway, -120, 12, sway, -120, 130);
-      aura.addColorStop(0, "rgba(210, 55, 95, 0.32)");
-      aura.addColorStop(0.6, "rgba(110, 35, 90, 0.14)");
-      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(sway, -120, 130, 0, Math.PI * 2);
-      ctx.fill();
+    playRepoBtn.addEventListener("click", () => {
+      media.src = "video.mp4";
+      media.load();
+      startPlayback();
+    });
 
-      // Tumanli siluet
-      const bodyGrad = ctx.createLinearGradient(0, -210, 0, 0);
-      bodyGrad.addColorStop(0, "rgba(32, 16, 38, 0.92)");
-      bodyGrad.addColorStop(0.7, "rgba(42, 18, 45, 0.65)");
-      bodyGrad.addColorStop(1, "rgba(42, 18, 45, 0)");
+    replayBtn.addEventListener("click", () => {
+      startPlayback();
+    });
 
-      ctx.fillStyle = bodyGrad;
-      ctx.beginPath();
-      ctx.moveTo(sway - 28, -145);
-      ctx.quadraticCurveTo(sway, -162, sway + 28, -145);
-      ctx.quadraticCurveTo(sway + 40, -70, sway + 22, 0);
-      ctx.lineTo(sway - 22, 0);
-      ctx.quadraticCurveTo(sway - 40, -70, sway - 28, -145);
-      ctx.closePath();
-      ctx.fill();
+    media.addEventListener("ended", () => {
+      isRunning = false;
+      subtitleLayer.classList.remove("visible");
+      titleKicker.textContent = "HAYOT DAVOM ETADI";
+      titleHeading.textContent = "Yuragingning har bir urishini qadrla";
+      titleCard.classList.add("show");
+      replayBtn.classList.add("show");
+    });
 
-      // Bosh silueti
-      ctx.beginPath();
-      ctx.ellipse(sway, -178, 16, 20, 0, 0, Math.PI * 2);
-      ctx.fill();
+    // =========================================================
+    // 4. ASOSIY 60FPS 3D ANIMATSIYA SIKLI
+    // =========================================================
+    const clock = new THREE.Clock();
+    const bgTarget = new THREE.Color(0x050914);
+    const bgCurrent = new THREE.Color(0x050914);
 
-      ctx.restore();
-    }
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+      const t = isRunning ? media.currentTime : elapsed * 0.25;
 
-    // Sahna 0: Palata derazasi va tomchi (kapelnitsa)
-    function drawHospitalElements(alpha) {
-      if (alpha <= 0.01) return;
-      ctx.save();
-      ctx.globalAlpha = alpha;
+      // Progress va subtitr sinxronizatsiyasi
+      if (isRunning) {
+        const dur = media.duration || 146.3;
+        progressBar.style.width = Math.min(100, (t / dur) * 100) + "%";
 
-      // 3D perspektivali deraza nuri
-      const winX = W * 0.14, winY = H * 0.12, winW = W * 0.34, winH = H * 0.28;
-      const beam = ctx.createLinearGradient(winX, winY, W * 0.7, H * 0.72);
-      beam.addColorStop(0, "rgba(130, 195, 255, 0.20)");
-      beam.addColorStop(1, "rgba(130, 195, 255, 0)");
-      ctx.fillStyle = beam;
-      ctx.beginPath();
-      ctx.moveTo(winX, winY);
-      ctx.lineTo(winX + winW, winY);
-      ctx.lineTo(W * 0.85, H * 0.75);
-      ctx.lineTo(W * 0.25, H * 0.75);
-      ctx.closePath();
-      ctx.fill();
-
-      // Deraza romi
-      ctx.strokeStyle = "rgba(160, 210, 255, 0.25)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(winX, winY, winW, winH);
-      ctx.beginPath();
-      ctx.moveTo(winX + winW / 2, winY);
-      ctx.lineTo(winX + winW / 2, winY + winH);
-      ctx.moveTo(winX, winY + winH / 2);
-      ctx.lineTo(winX + winW, winY + winH / 2);
-      ctx.stroke();
-
-      // Tomchi (kapelnitsa) shtativi
-      const ivX = W * 0.18;
-      ctx.strokeStyle = "rgba(160, 210, 255, 0.28)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(ivX, H * 0.32);
-      ctx.lineTo(ivX, H * 0.74);
-      ctx.stroke();
-
-      // Tomchi tushishi
-      const dropY = H * 0.38 + ((time * 42) % (H * 0.12));
-      ctx.fillStyle = "rgba(140, 220, 255, 0.85)";
-      ctx.beginPath();
-      ctx.arc(ivX + 10, dropY, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-    }
-
-    // Sahna 1: Nafas va ko‘zgu halqalari
-    function drawBreathRings(alpha) {
-      if (alpha <= 0.01) return;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      const cx = W * 0.5, cy = H * 0.44;
-      for (let i = 0; i < 4; i++) {
-        const p = ((time * 0.28 + i * 0.25) % 1);
-        const r = 30 + p * Math.min(W, H) * 0.42;
-        ctx.strokeStyle = `rgba(140, 215, 255, ${(1 - p) * 0.35})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Sahna 2: 3D qatlamli okean to‘lqinlari
-    function drawOcean(alpha) {
-      if (alpha <= 0.01) return;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      for (let layer = 0; layer < 4; layer++) {
-        const baseY = H * (0.64 + layer * 0.065);
-        ctx.beginPath();
-        ctx.moveTo(0, H);
-        for (let x = 0; x <= W; x += 12) {
-          const y = baseY + Math.sin(x * 0.014 + time * (1.1 + layer * 0.25) + layer) * (10 + layer * 3);
-          ctx.lineTo(x, y);
+        // 0:02 - 0:13 kirish titri
+        if (t > 1.5 && t < 13.0) {
+          titleKicker.textContent = "22 YOSH • REAL HIKOYA";
+          titleHeading.textContent = "O‘zing uchun kurash";
+          titleCard.classList.add("show");
+        } else if (t < 145) {
+          titleCard.classList.remove("show");
         }
-        ctx.lineTo(W, H);
-        ctx.closePath();
-        const grad = ctx.createLinearGradient(0, baseY - 20, 0, H);
-        grad.addColorStop(0, `rgba(${30 + layer * 18}, ${115 + layer * 22}, ${185 + layer * 15}, ${0.32 + layer * 0.1})`);
-        grad.addColorStop(1, "rgba(8, 20, 42, 0.85)");
-        ctx.fillStyle = grad;
-        ctx.fill();
-      }
-      ctx.restore();
-    }
 
-    // Sahna 3: Yurak urishi (EKG) chizig‘i va tonggi nur
-    function drawHeartbeat(alpha) {
-      if (alpha <= 0.01) return;
-      ctx.save();
-      ctx.globalAlpha = alpha;
+        // Hozirgi subtitrni topish
+        let found = -1;
+        for (let i = 0; i < TIMELINE.length; i++) {
+          if (t >= TIMELINE[i].start && t <= TIMELINE[i].end) {
+            found = i;
+            break;
+          }
+        }
 
-      const midY = H * 0.34;
-      ctx.strokeStyle = "rgba(255, 210, 120, 0.85)";
-      ctx.lineWidth = 2.6;
-      ctx.shadowColor = "rgba(255, 195, 95, 0.85)";
-      ctx.shadowBlur = 14;
-      ctx.beginPath();
-
-      for (let x = 0; x <= W; x += 4) {
-        const phase = ((x / W) * 2.2 - time * 0.45) % 1;
-        const p = phase < 0 ? phase + 1 : phase;
-        let dy = 0;
-        if (p > 0.42 && p < 0.46) dy = -12;
-        else if (p >= 0.46 && p < 0.50) dy = 42 * Math.sin(((p - 0.46) / 0.04) * Math.PI) * -1;
-        else if (p >= 0.50 && p < 0.54) dy = 18 * Math.sin(((p - 0.50) / 0.04) * Math.PI);
-        else if (p >= 0.58 && p < 0.64) dy = -9 * Math.sin(((p - 0.58) / 0.06) * Math.PI);
-
-        if (x === 0) ctx.moveTo(x, midY + dy);
-        else ctx.lineTo(x, midY + dy);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function render() {
-      time += 0.016;
-      sceneBlend = lerp(sceneBlend, targetScene, 0.025);
-
-      if (targetScene === 3 && currentLine === script.length - 1) {
-        shadowFade = lerp(shadowFade, 0, 0.012);
+        if (found !== activeIndex) {
+          activeIndex = found;
+          if (found === -1) {
+            subtitleLayer.classList.remove("visible");
+          } else {
+            const item = TIMELINE[found];
+            currentScene = item.scene;
+            subtitleLayer.classList.remove("visible");
+            setTimeout(() => {
+              if (activeIndex === found) {
+                speakerPill.textContent = item.label;
+                speakerPill.className = "speaker-pill " + (item.speaker === "boy" ? "speaker-boy" : "speaker-illness");
+                subText.textContent = item.uz;
+                subtitleLayer.classList.add("visible");
+              }
+            }, 120);
+          }
+        }
       } else {
-        shadowFade = lerp(shadowFade, 1, 0.03);
+        currentScene = 1;
       }
 
-      // Fon gradienti (hech qachon qop-qora bo‘lmaydi)
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      if (sceneBlend < 1.5) {
-        bg.addColorStop(0, "#0d1a33");
-        bg.addColorStop(0.55, "#112240");
-        bg.addColorStop(1, "#091326");
-      } else if (sceneBlend < 2.5) {
-        bg.addColorStop(0, "#0c2238");
-        bg.addColorStop(0.55, "#123552");
-        bg.addColorStop(1, "#09192b");
+      // Sahnalar ko‘rinishi va atmosfera ranglari
+      dnaGroup.visible = currentScene <= 1;
+      mirrorGroup.visible = currentScene === 2;
+      oceanGroup.visible = currentScene === 3;
+      heartGroup.visible = currentScene === 4;
+
+      if (currentScene <= 1) {
+        bgTarget.setHex(0x050a18);
+        keyLight.color.setHex(0x38bdf8);
+        rimLight.color.setHex(0xff2a5f);
+      } else if (currentScene === 2) {
+        bgTarget.setHex(0x0a091a);
+        keyLight.color.setHex(0x7dd3fc);
+        rimLight.color.setHex(0xff2e63);
+      } else if (currentScene === 3) {
+        bgTarget.setHex(0x041526);
+        keyLight.color.setHex(0x38bdf8);
+        rimLight.color.setHex(0x0ea5e9);
       } else {
-        bg.addColorStop(0, "#1c2541");
-        bg.addColorStop(0.5, "#3a2e4f");
-        bg.addColorStop(1, "#1a1f36");
+        bgTarget.setHex(0x1b1224);
+        keyLight.color.setHex(0xffcf6e);
+        rimLight.color.setHex(0xff7b54);
       }
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
+      bgCurrent.lerp(bgTarget, 0.03);
+      renderer.setClearColor(bgCurrent, 1);
+      scene.fog.color.copy(bgCurrent);
 
-      // Tonggi quyosh nuri (sahna 3)
-      const dawnAlpha = Math.max(0, sceneBlend - 2);
-      if (dawnAlpha > 0.01) {
-        const sun = ctx.createRadialGradient(W * 0.5, H * 0.28, 10, W * 0.5, H * 0.28, W * 0.85);
-        sun.addColorStop(0, `rgba(255, 198, 115, ${0.42 * dawnAlpha})`);
-        sun.addColorStop(0.5, `rgba(255, 145, 95, ${0.16 * dawnAlpha})`);
-        sun.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = sun;
-        ctx.fillRect(0, 0, W, H);
-      }
+      // Kinematografik kamera harakati
+      camera.position.x = Math.sin(elapsed * 0.22) * 2.2;
+      camera.position.y = 1.2 + Math.cos(elapsed * 0.18) * 0.8;
+      camera.position.z = currentScene === 4 ? 13.5 : 15.5 + Math.sin(elapsed * 0.15) * 1.2;
+      camera.lookAt(0, 0.4, 0);
 
-      // Sahnalararo silliq o‘tish
-      drawHospitalElements(Math.max(0, 1 - sceneBlend));
-      drawBreathRings(Math.max(0, 1 - Math.abs(sceneBlend - 1)));
-      drawOcean(Math.max(0, 1 - Math.abs(sceneBlend - 2)));
-      drawHeartbeat(dawnAlpha);
+      // Yulduzlar aylanishi
+      stars.rotation.y = elapsed * 0.025;
 
-      // 3D zarrachalar
-      for (const p of particles) {
-        p.x += p.vx * p.z;
-        p.y += p.vy * p.z;
-        if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
-        if (p.x < -0.05) p.x = 1.05;
-        if (p.x > 1.05) p.x = -0.05;
+      // SAHNA 1 ANIMATSIYASI (DNK + Glitch + Tomchilar)
+      if (dnaGroup.visible) {
+        dnaPoints.rotation.y = elapsed * 0.35;
+        const pos = dnaGeo.attributes.position.array;
+        const glitchPower = isRunning && t > 15 && t < 55 ? 0.28 : 0.08;
+        for (let i = 0; i < dnaCount; i++) {
+          if (dnaIsGlitch[i] > 0.5) {
+            pos[i * 3] = dnaBase[i * 3] + Math.sin(elapsed * 14 + i) * glitchPower;
+            pos[i * 3 + 2] = dnaBase[i * 3 + 2] + Math.cos(elapsed * 12 + i) * glitchPower;
+          }
+        }
+        dnaGeo.attributes.position.needsUpdate = true;
 
-        ctx.fillStyle = sceneBlend > 2.2
-          ? `rgba(255, 220, 150, ${p.alpha * p.z})`
-          : `rgba(165, 215, 255, ${p.alpha * p.z})`;
-        ctx.beginPath();
-        ctx.arc(p.x * W, p.y * H, p.size * p.z, 0, Math.PI * 2);
-        ctx.fill();
+        const dPos = dropGeo.attributes.position.array;
+        for (let i = 0; i < dropCount; i++) {
+          dPos[i * 3 + 1] -= 0.08;
+          if (dPos[i * 3 + 1] < -11) dPos[i * 3 + 1] = 11;
+        }
+        dropGeo.attributes.position.needsUpdate = true;
       }
 
-      // Zamin nuri
-      const floorY = H * 0.72;
-      const floorGrad = ctx.createLinearGradient(0, floorY, 0, H);
-      floorGrad.addColorStop(0, "rgba(12, 22, 42, 0.55)");
-      floorGrad.addColorStop(1, "rgba(6, 10, 20, 0.95)");
-      ctx.fillStyle = floorGrad;
-      ctx.fillRect(0, floorY, W, H - floorY);
+      // SAHNA 2 ANIMATSIYASI (Nafas halqalari + Ruh vs Girdob)
+      if (mirrorGroup.visible) {
+        const breath = 1 + Math.sin(elapsed * 1.6) * 0.12;
+        soulOrb.scale.set(breath, breath, breath);
+        soulOrb.rotation.y = elapsed * 0.3;
+        vortexPoints.rotation.y = -elapsed * 0.85;
 
-      // Qahramonlar (2.5D joylashuv va nafas olish)
-      const figScale = Math.min(W, H) / 420;
-      const breathing = Math.sin(time * 2.1);
-      const standingProgress = Math.min(1, sceneBlend / 2.5);
+        rings.forEach((r, idx) => {
+          const s = 1 + ((elapsed * 0.35 + idx * 0.18) % 1) * 1.8;
+          r.scale.set(s, s, 1);
+          r.material.opacity = (1 - ((s - 1) / 1.8)) * 0.32;
+        });
+      }
 
-      const boyX = lerp(W * 0.33, W * 0.5, Math.max(0, sceneBlend - 2.3) / 0.7);
-      drawYoungMan(boyX, floorY + 12, figScale, breathing, standingProgress);
-      drawIllnessFigure(W * 0.69, floorY + 12, figScale * 1.04, shadowFade * (activeSpeaker === "illness" ? 1 : 0.72));
+      // SAHNA 3 ANIMATSIYASI (3D Okean to‘lqinlari)
+      if (oceanGroup.visible) {
+        const p = oceanGeo.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i);
+          const z = p.getZ(i);
+          const wave = Math.sin(x * 0.35 + elapsed * 1.8) * 0.75 + Math.cos(z * 0.3 + elapsed * 1.4) * 0.65;
+          p.setY(i, oceanOrigY[i] + wave);
+        }
+        p.needsUpdate = true;
 
-      requestAnimationFrame(render);
+        waterOrb.position.y = 1.6 + Math.sin(elapsed * 1.6) * 0.45;
+        waterOrb.rotation.y = elapsed * 0.45;
+        waterOrb.rotation.x = elapsed * 0.25;
+      }
+
+      // SAHNA 4 ANIMATSIYASI (Urib turuvchi 3D Oltin Yurak)
+      if (heartGroup.visible) {
+        // Real yurak urishi (lub-dub ritmi)
+        const beatPhase = (elapsed * 1.15) % 1;
+        let beat = 1;
+        if (beatPhase < 0.12) beat = 1 + Math.sin((beatPhase / 0.12) * Math.PI) * 0.14;
+        else if (beatPhase > 0.18 && beatPhase < 0.32) beat = 1 + Math.sin(((beatPhase - 0.18) / 0.14) * Math.PI) * 0.08;
+
+        heartPoints.scale.set(beat, beat, beat);
+        heartPoints.rotation.y = Math.sin(elapsed * 0.5) * 0.35;
+
+        pulseRings.forEach((pr, idx) => {
+          const cycle = (elapsed * 0.55 + idx * 0.33) % 1;
+          const sc = 0.8 + cycle * 2.6;
+          pr.scale.set(sc, sc, 1);
+          pr.material.opacity = (1 - cycle) * 0.42;
+        });
+      }
+
+      renderer.render(scene, camera);
     }
 
-    render();
+    animate();
   </script>
 </body>
 </html>
